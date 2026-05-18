@@ -46,6 +46,20 @@ module IPMI
     0x12 => "Illegal or unrecognized parameter", #have never observed this, would most likely mean a bug in xCAT or IPMI device
   }
 
+  AUTHENTICATION_ALGORITHMS = {
+    SHA1: 1,
+    MD5: 2
+  }
+
+  PRIVILEGE_LEVELS = {
+    # In the spec 0 is undefined, so (ab)use for another related bit
+    ANY: 0,
+    CALLBACK: 1,
+    USER: 2,
+    OPERATOR: 3,
+    ADMINISTRATOR: 4
+  }
+
 
 end
 end

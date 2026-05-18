@@ -32,8 +32,8 @@ module Rex
         endian  :little
         string  :console_session_id, length: 4  ,label: "Console Session ID"
         string  :bmc_random_id, length: 16      ,label: "BMC Random ID"
-        string  :bmc_guid, length: 16           ,label: "RAKP2 Hash 2 (nulls)"
-        string  :hmac_sha1, length: 20          ,label: "HMAC_SHA1 Output"
+        string  :bmc_guid, length: 16           ,label: "BMC GUID"
+        rest    :keac                           ,label: "RAKP Key Exchange Authentication Code"
       end
     end
   end

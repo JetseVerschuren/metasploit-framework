@@ -21,8 +21,8 @@ class Utils
     ].pack("C*")
   end
 
-  # open rmcpplus_request
-  def self.create_ipmi_session_open_request(console_session_id)
+  def self.create_ipmi_open_session_request(console_session_id, authentication_algorithm)
+    authentication_algorithm_foo = Rex::Proto::IPMI::AUTHENTICATION_ALGORITHMS[authentication_algorithm]
     head = [
       0x06, 0x00, 0xff, 0x07,   # RMCP Header
       0x06,                     # RMCP+ Authentication Type
@@ -39,19 +39,21 @@ class Utils
     ].pack("C*") +
     console_session_id +
     [
+      # Use chosen authentication algorithm
       0x00, 0x00, 0x00, 0x08,
-      0x01, 0x00, 0x00, 0x00,
+      authentication_algorithm_foo, 0x00, 0x00, 0x00,
+      
+      # Integrity, HMAC-SHA1-96
       0x01, 0x00, 0x00, 0x08,
-      # HMAC-SHA1
       0x01, 0x00, 0x00, 0x00,
+      
+      # Confidentiality, AES-CBC-128
       0x02, 0x00, 0x00, 0x08,
-      # AES Encryption
       0x01, 0x00, 0x00, 0x00
     ].pack("C*")
 
     head + [data.length].pack('v') + data
   end
-
 
   # open rmcpplus_request with cipherzero
   def self.create_ipmi_session_open_cipher_zero_request(console_session_id)
@@ -85,7 +87,8 @@ class Utils
     head + [data.length].pack('v') + data
   end
 
-  def self.create_ipmi_rakp_1(bmc_session_id, console_random_id, username)
+  def self.create_ipmi_rakp_1(bmc_session_id, console_random_id, username, privilege_level)
+    req_max_priv_lvl = privilege_level == :ANY ? 0x14 : Rex::Proto::IPMI::PRIVILEGE_LEVELS[privilege_level]
     head = [
       0x06, 0x00, 0xff, 0x07,  # RMCP Header
       0x06,                    # RMCP+ Authentication Type
@@ -99,7 +102,7 @@ class Utils
       bmc_session_id +
       console_random_id +
       [
-        0x14, 0x00, 0x00,
+        req_max_priv_lvl, 0x00, 0x00,
         username.length
       ].pack("C*") +
       username
@@ -108,7 +111,7 @@ class Utils
   end
 
 
-  def self.create_rakp_hmac_sha1_salt(con_sid, bmc_sid, con_rid, bmc_rid, bmc_gid, auth_level, username)
+  def self.create_rakp_hmac_salt(con_sid, bmc_sid, con_rid, bmc_rid, bmc_gid, auth_level, username)
     con_sid +
     bmc_sid +
     con_rid +
@@ -119,8 +122,13 @@ class Utils
     username
   end
 
-  def self.verify_rakp_hmac_sha1(salt, hash, password)
-    OpenSSL::HMAC.digest('sha1', password, salt) == hash
+  def self.verify_rakp_hmac(salt, hash, password, authentication_algorithm)
+    case authentication_algorithm
+    when :SHA1
+      OpenSSL::HMAC.digest('sha1', password, salt) == hash
+    when :MD5
+      OpenSSL::HMAC.digest('md5', password, salt) == hash
+    end
   end
 
 end
